@@ -6,6 +6,14 @@ import "./interfaces/IPoolManager.sol";
 import "./Factory.sol";
 import "./interfaces/IPool.sol";
 
+// 接口友好：为前端量身定制的查询接口
+
+// 性能优化：减少 RPC 调用次数
+
+// 职责清晰：Factory 只管创建，Manager 管查询
+
+// 扩展性好：可以轻松添加更多查询方法
+
 // 2 pool manager < 1 factory
 contract PoolManager is Factory, IPoolManager {
     Pair[] public pairs;
@@ -54,7 +62,7 @@ contract PoolManager is Factory, IPoolManager {
                 });
                 index++;
             }
-        }
+        } 
         return poolsInfo;
     }
 
@@ -79,6 +87,11 @@ contract PoolManager is Factory, IPoolManager {
         uint256 index = pools[pool.token0()][pool.token1()].length;
 
         // 新创建的池子，没有初始化价格，需要初始化价格
+        // sqrtPriceX96 
+        // 价格 = 2000
+        // 平方根 = √2000 ≈ 44.72135955
+        // 乘以 2^96 = 44.72135955 × 79228162514264337593543950336
+        // 结果 = 3540844601040549470873600（约 3.54e24）
         if (pool.sqrtPriceX96() == 0) {
             pool.initialize(params.sqrtPriceX96);
 

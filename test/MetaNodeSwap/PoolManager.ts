@@ -37,7 +37,7 @@ describe("PoolManager", function () {
     console.log("当前 pool 数量：", pools.length);
     expect(pools.length).to.equal(1);
 
-    console.log("重复创建 A-B 池");
+    console.log("重复创建 A-B 池 不应该创建成功");
     await manager.write.createAndInitializePoolIfNecessary([{
       token0: tokenA,
       token1: tokenB,
@@ -45,11 +45,21 @@ describe("PoolManager", function () {
       tickLower: TickMath.getTickAtSqrtRatio(encodeSqrtRatioX96(1, 1)),
       tickUpper: TickMath.getTickAtSqrtRatio(encodeSqrtRatioX96(10000, 1)),
       sqrtPriceX96: BigInt(encodeSqrtRatioX96(100, 1).toString()),
+      // 注释：设置池的初始价格为 1 token1 = 100 token0，使用 Uniswap V3 特有的 Q64.96 平方根价格格式
+      // 计算过程：
+      // 1. 价格比率：100/1 = 100（表示 1 个 token1 价值 100 个 token0）
+      // 2. 取平方根：√100 = 10
+      // 3. 转换为 Q64.96 格式：10 × 2^96 = 792281625142643375935439503360
+      // 4. 使用 BigInt 避免 JavaScript 精度损失
+      // 最终值将作为 createAndInitializePoolIfNecessary 的初始价格参数
+      // 注意：sqrtPriceX96 必须是 token1/token0 价格的平方根
+
     }]);
     console.log("重复创建完成");
 
     pools = await manager.read.getAllPools();
     console.log("重复创建后 pool 数量：", pools.length);
+    // 重复创建后pool 的数量不应该增加
     expect(pools.length).to.equal(1);
 
     console.log("创建 C-D 池");
@@ -65,6 +75,7 @@ describe("PoolManager", function () {
 
     pools = await manager.read.getAllPools();
     console.log("最终 pool 数量：", pools.length);
+    // 最终pool 数量加一 = 2 
     expect(pools.length).to.equal(2);
 
     const pairs = await manager.read.getPairs();
